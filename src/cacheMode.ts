@@ -13,9 +13,5 @@ export function isRenderCacheEnabled(): boolean {
 }
 
 export function renderCacheMaxBytes(): number {
-    return positiveNumber('D3_RENDERER_CACHE_MAX_MB', 512) * 1024 * 1024;
-}
-
-export function jsonCacheMaxEntries(): number {
-    return Math.floor(positiveNumber('D3_RENDERER_JSON_CACHE_ENTRIES', 1024));
+    return positiveNumber('D3_RENDERER_CACHE_MAX_MB', 2048) * 1024 * 1024;
 }

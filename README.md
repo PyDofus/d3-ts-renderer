@@ -281,8 +281,7 @@ Off by default. Set `D3_RENDERER_CACHE=1` to reuse the GL context, bones and ski
 | variable | default | |
 |---|---|---|
 | `D3_RENDERER_CACHE` | off | enable the cache |
-| `D3_RENDERER_CACHE_MAX_MB` | `512` | max texture memory kept |
-| `D3_RENDERER_JSON_CACHE_ENTRIES` | `1024` | max parsed JSON files kept |
+| `D3_RENDERER_CACHE_MAX_MB` | `2048` | max texture memory kept |
 
 The `LE` loader subclasses `url` — it points at the FastAPI server shipped in
 `live_extract.py`, which extracts the requested bone/skin from a local Dofus
