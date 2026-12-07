@@ -274,6 +274,16 @@ With `enableAudio` off, `AudioManager` resolves no sound events and fetches
 nothing — `audio: true` on `SpritePlayback.play()`, `saveToWebm()` and
 `saveAnimation()` simply produces silent output.
 
+### Render cache (Node)
+
+Off by default. Set `D3_RENDERER_CACHE=1` to reuse the GL context, bones and skins between renders on the same canvas.
+
+| variable | default | |
+|---|---|---|
+| `D3_RENDERER_CACHE` | off | enable the cache |
+| `D3_RENDERER_CACHE_MAX_MB` | `512` | max texture memory kept |
+| `D3_RENDERER_JSON_CACHE_ENTRIES` | `1024` | max parsed JSON files kept |
+
 The `LE` loader subclasses `url` — it points at the FastAPI server shipped in
 `live_extract.py`, which extracts the requested bone/skin from a local Dofus
 install on the fly. See [Live extract](#live-extract-on-the-fly-dev-only)

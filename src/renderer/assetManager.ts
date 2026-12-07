@@ -30,6 +30,7 @@ export abstract class AssetManager {
 
     data!: AnimatedObjectDefinition;
     boneAsset!: SkinAsset;
+    private _boneStoreKey = '';
     animations!: Map<string, Animation>;
 
     private _textureIndexDict = new Map<string, number>();
@@ -63,6 +64,7 @@ export abstract class AssetManager {
     protected async _getBone(boneName?: string): Promise<void> {
         const resolved = boneName ?? (this.look.bone !== 1 ? String(this.look.bone) : '1-static');
         const r = await this.openGl.assetStore.bone(resolved, this.isMapAnimation);
+        this._boneStoreKey = this.openGl.assetStore.boneKey(resolved, this.isMapAnimation);
         this.data = r.data;
         this.boneAsset = r.boneAsset;
         this._textureIndexDict.set('main', r.textureBase);
@@ -329,7 +331,7 @@ export abstract class AssetManager {
 
     /** Add the resources this manager currently references */
     collectResourceKeys(bones: Set<string>, skins: Set<number>): void {
-        bones.add(this.data.m_Name);
+        bones.add(this.openGl.persistent ? this._boneStoreKey : this.data.m_Name);
         for (const id of this.look.skins) skins.add(id);
     }
 
