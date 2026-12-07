@@ -3,7 +3,7 @@ import {getLoader} from "./loader";
 
 
 // if BARKS_LABEL change avoid hardcoded it and get it directly from AudioManagerLibrary.m_parameterInfoSet ... label
-const BARKS_LABEL = [19, 18, 13, 12, 33, 32, 15, 14, 7, 6, 3, 2, 35, 34, 17, 16, 5, 4, 37, 36, 25, 24, 27, 26, 23, 22, 21, 20, 9, 8, 31, 30, 11, 10, 29, 28, 41, 40]
+const BARKS_LABEL = [19, 18, 13, 12, 33, 32, 15, 14, 7, 6, 3, 2, 35, 34, 17, 16, 5, 4, 37, 36, 25, 24, 27, 26, 23, 22, 21, 20, 9, 8, 31, 30, 11, 10, 29, 28, 41, 40, -1, -1, -1, -1, 43, 42]
 
 export interface SoundEvent {
     soundPath: string;
