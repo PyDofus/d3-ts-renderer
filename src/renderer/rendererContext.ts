@@ -134,6 +134,7 @@ export class RendererContext {
     private _textures: (WebGLTexture | null)[] = [];
     private _freeSlots = new Set<number>();
 
+    readonly cacheMaxBytes: number | null;
     readonly persistent: boolean;
     private _boundSlot = -1;
     private _uniformCache = new Map<WebGLProgram, Map<string, WebGLUniformLocation>>();
@@ -151,8 +152,9 @@ export class RendererContext {
     private readonly _projTransfo: Mat3 = mat3Identity();
     private readonly _backend: GLBackend;
 
-    constructor(canvas: HTMLCanvasElement, options: { persistent?: boolean } = {}) {
-        this.persistent = options.persistent ?? false;
+    constructor(canvas: HTMLCanvasElement, options: { cacheMaxBytes?: number | null } = {}) {
+        this.cacheMaxBytes = options.cacheMaxBytes ?? null;
+        this.persistent = this.cacheMaxBytes !== null;
         const opts: WebGLContextAttributes = {stencil: true, alpha: true, premultipliedAlpha: false, depth: false};
 
         const gl2 = canvas.getContext('webgl2', opts);

@@ -40,18 +40,13 @@ export class AssetStore {
 
     constructor(private readonly _ctx: RendererContext) {}
 
-    boneKey(name: string, isMapAnimation: boolean): string {
-        return this._ctx.persistent && isMapAnimation ? `map:${name}` : name;
-    }
-
-    bone(name: string, isMapAnimation: boolean): Promise<BoneResource> {
-        const key = this.boneKey(name, isMapAnimation);
+    bone(key: string, isMapAnimation: boolean): Promise<BoneResource> {
         const existing = this._bones.get(key);
         if (existing) {
             existing.lastUse = ++this._tick;
             return existing.promise;
         }
-        const entry: Entry<BoneResource> = {promise: this._loadBone(name, isMapAnimation), lastUse: ++this._tick};
+        const entry: Entry<BoneResource> = {promise: this._loadBone(key, isMapAnimation), lastUse: ++this._tick};
         entry.promise.then(r => (entry.resolved = r)).catch(() => this._bones.delete(key));
         this._bones.set(key, entry);
         return entry.promise;

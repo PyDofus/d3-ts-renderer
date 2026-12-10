@@ -11,7 +11,7 @@ import {Buffer, type BufferFrames, computeBufferLocalBounds} from './buffer';
 import {FrameRenderer} from './frameRenderer';
 import {RendererContext} from './rendererContext';
 import {getAudioManager, type SoundEvent} from '../data/audio';
-import {isRenderCacheEnabled, renderCacheMaxBytes} from '../cacheMode';
+import {getLoader} from '../data/loader';
 
 
 export const LookChange = {
@@ -64,6 +64,18 @@ export class DofusSprite extends AssetManager {
 
     private static readonly _persistentContexts = new WeakMap<object, RendererContext>();
 
+    /** A new context per call, or with the render cache on, the one already kept for this canvas. */
+    private static _contextFor(canvas: HTMLCanvasElement): RendererContext {
+        const cacheMaxBytes = getLoader().renderCacheMaxBytes;
+        if (cacheMaxBytes === null) return new RendererContext(canvas);
+        let ctx = DofusSprite._persistentContexts.get(canvas);
+        if (!ctx) {
+            ctx = new RendererContext(canvas, {cacheMaxBytes});
+            DofusSprite._persistentContexts.set(canvas, ctx);
+        }
+        return ctx;
+    }
+
     /** Create and fully initialise a root DofusSprite. */
     static async create(
         look: Look,
@@ -76,16 +88,11 @@ export class DofusSprite extends AssetManager {
             subAnimLoop?: boolean
         } = {},
     ): Promise<DofusSprite> {
-        const persistent = isRenderCacheEnabled();
-        let ctx = persistent ? DofusSprite._persistentContexts.get(canvas) : undefined;
-        if (!ctx) {
-            ctx = new RendererContext(canvas, {persistent});
-            if (persistent) DofusSprite._persistentContexts.set(canvas, ctx);
-        }
-        if (!persistent) ctx.unloadAllTextures();
+        const ctx = DofusSprite._contextFor(canvas);
+        if (!ctx.persistent) ctx.unloadAllTextures();
         const sprite = new DofusSprite(look, ctx, null, options.numberFrame, options.startFrame ?? 0, options.isMapAnimation, options.subAnimLoop);
         await Promise.all([sprite._init(options.boneName), sprite._preloadSubEntities()])
-        if (persistent) sprite._retainStore();
+        if (ctx.persistent) sprite._retainStore();
         return sprite;
     }
 
@@ -334,7 +341,10 @@ export class DofusSprite extends AssetManager {
             await this._refreshSubBuffers();
         }
 
-        if (this.parent === null) this._sweepStore();
+        if (this.parent === null) {
+            if (this.openGl.persistent) this._retainStore();
+            else this._sweepStore();
+        }
         if (boneChanged) return LookChange.Structural;
         return selfChanged || subChange !== LookChange.None ? LookChange.Soft : LookChange.None;
     }
@@ -357,10 +367,12 @@ export class DofusSprite extends AssetManager {
     }
 
     private _retainStore(): void {
+        const maxBytes = this.openGl.cacheMaxBytes;
+        if (maxBytes === null) return;
         const bones = new Set<string>();
         const skins = new Set<number>();
         this.collectResourceKeys(bones, skins);
-        this.openGl.assetStore.retain(bones, skins, renderCacheMaxBytes());
+        this.openGl.assetStore.retain(bones, skins, maxBytes);
     }
 
     /** Release every store resource not referenced by sprite and sub sprite. */

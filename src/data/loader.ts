@@ -51,6 +51,26 @@ export interface LoaderOptions {
     enableCharacterTable?: boolean;
     /** Enable the audio library (`audio_manager.json` / `AudioManagerLibrary.asset`). When off, no sound event is resolved. Default `false`. */
     enableAudio?: boolean;
+    /**
+     * Default off, Reuse the GL context, bones and skins between calls on the same canvas.
+     * `true` uses the default budget.
+     */
+    renderCache?: boolean | RenderCacheOptions;
+}
+
+export interface RenderCacheOptions {
+    /** Texture memory kept between renders. Default `2048`. */
+    maxTextureMB?: number;
+}
+
+const DEFAULT_RENDER_CACHE_MB = 2048;
+
+/** Texture budget in bytes, or `null` when the render cache is off. */
+function renderCacheMaxBytes(option: LoaderOptions['renderCache']): number | null {
+    if (!option) return null;
+    const mb = option === true ? DEFAULT_RENDER_CACHE_MB : option.maxTextureMB ?? DEFAULT_RENDER_CACHE_MB;
+    if (!Number.isFinite(mb) || mb <= 0) throw new Error(`renderCache.maxTextureMB must be a positive number, got ${mb}.`);
+    return mb * 1024 * 1024;
 }
 
 export interface DataConfig extends LoaderOptions {
@@ -77,6 +97,7 @@ export abstract class DataLoader {
     protected readonly _enableVersion: boolean;
     protected readonly _enableCharacterTable: boolean;
     protected readonly _enableAudio: boolean;
+    readonly renderCacheMaxBytes: number | null;
 
     constructor(basePath: string, imgExtension:string="png",decodeImage?: ImageDecoder, options: LoaderOptions = {}) {
         this._base = basePath.endsWith('/') ? basePath : `${basePath}/`;
@@ -85,6 +106,7 @@ export abstract class DataLoader {
         this._enableVersion = options.enableVersion ?? false;
         this._enableCharacterTable = options.enableCharacterTable ?? false;
         this._enableAudio = options.enableAudio ?? false;
+        this.renderCacheMaxBytes = renderCacheMaxBytes(options.renderCache);
     }
 
     protected abstract bytes(path: string): Promise<Uint8Array>;
@@ -339,6 +361,7 @@ export function toLoaderOptions(config: DataConfig): LoaderOptions {
         enableVersion: config.enableVersion,
         enableCharacterTable: config.enableCharacterTable,
         enableAudio: config.enableAudio,
+        renderCache: config.renderCache,
     };
 }
 
