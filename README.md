@@ -279,6 +279,21 @@ The `LE` loader subclasses `url` — it points at the FastAPI server shipped in
 install on the fly. See [Live extract](#live-extract-on-the-fly-dev-only)
 below. Audio is not supported in this mode.
 
+### Render cache
+
+Off by default. When on, reuses the GL context, bones and skins already loaded on the same canvas. 
+
+```ts
+configure({ strategy: 'fs', basePath, decodeImage, renderCache: true });                    // 2048 MB maxTexture
+configure({ strategy: 'fs', basePath, decodeImage, renderCache: { maxTextureMB: 512 } });
+```
+
+With `d3-ts-renderer/node` entry, environment variables give the default when `renderCache` is not set.
+
+| variable                   | default | |
+|----------------------------|---------|---|
+| `D3_RENDERER_CACHE`        | off     | `1` or `true` enables the cache |
+| `D3_RENDERER_CACHE_MAX_MB` | `2048`  | max texture memory kept|
   
 ## Data extraction
 

@@ -133,6 +133,10 @@ export class RendererContext {
 
     private _textures: (WebGLTexture | null)[] = [];
     private _freeSlots = new Set<number>();
+
+    readonly cacheMaxBytes: number | null;
+    readonly persistent: boolean;
+    private _boundSlot = -1;
     private _uniformCache = new Map<WebGLProgram, Map<string, WebGLUniformLocation>>();
     private _currentProgram: WebGLProgram | null = null;
 
@@ -148,7 +152,9 @@ export class RendererContext {
     private readonly _projTransfo: Mat3 = mat3Identity();
     private readonly _backend: GLBackend;
 
-    constructor(canvas: HTMLCanvasElement) {
+    constructor(canvas: HTMLCanvasElement, options: { cacheMaxBytes?: number | null } = {}) {
+        this.cacheMaxBytes = options.cacheMaxBytes ?? null;
+        this.persistent = this.cacheMaxBytes !== null;
         const opts: WebGLContextAttributes = {stencil: true, alpha: true, premultipliedAlpha: false, depth: false};
 
         const gl2 = canvas.getContext('webgl2', opts);
@@ -214,8 +220,9 @@ export class RendererContext {
         if (!tex) throw new Error('Failed to create WebGL texture.');
         const slot = index !== undefined ? index : this._textures.length;
         this._freeSlots.delete(slot);
-        gl.activeTexture(gl.TEXTURE0 + slot);
+        gl.activeTexture(gl.TEXTURE0 + (this.persistent ? 0 : slot));
         gl.bindTexture(gl.TEXTURE_2D, tex);
+        if (this.persistent) this._boundSlot = slot;
         if ('data' in image) {
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, image.width, image.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, image.data);
         } else {
@@ -240,6 +247,18 @@ export class RendererContext {
         for (const tex of this._textures) if (tex) this.gl.deleteTexture(tex);
         this._textures = [];
         this._freeSlots.clear();
+        this._boundSlot = -1;
+    }
+
+    private _textureUnit(slot: number): number {
+        if (!this.persistent) return slot;
+        if (this._boundSlot !== slot) {
+            const gl = this.gl;
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, this._textures[slot] ?? null);
+            this._boundSlot = slot;
+        }
+        return 0;
     }
 
     /**
@@ -259,6 +278,7 @@ export class RendererContext {
             if (tex) {
                 this.gl.deleteTexture(tex);
                 this._textures[i] = null;
+                if (this._boundSlot === i) this._boundSlot = -1;
             }
             if (i < this._textures.length) this._freeSlots.add(i);
         }
@@ -339,7 +359,7 @@ export class RendererContext {
 
     setRenderUniformsPerVertex(texture: number, transfo: Mat3): void {
         this.useProgram(this.program);
-        this._setUniform1i('Texture', texture);
+        this._setUniform1i('Texture', this._textureUnit(texture));
         mat3MulInto(this._projTransfo, this._projection, transfo);
         this.gl.uniformMatrix3fv(this._uniform('transfo'), false, this._projTransfo);
     }
@@ -349,7 +369,7 @@ export class RendererContext {
         this.useProgram(this.maskProgram);
         mat3MulInto(this._projTransfo, this._projection, transfo);
         this.gl.uniformMatrix3fv(this._uniformForProgram(this.maskProgram, 'transfo_m'), false, this._projTransfo);
-        gl.uniform1i(this._uniformForProgram(this.maskProgram, 'Texture_m'), texture);
+        gl.uniform1i(this._uniformForProgram(this.maskProgram, 'Texture_m'), this._textureUnit(texture));
     }
 
     // ── draw call helpers ─────────────────────────────────────────────────────────
